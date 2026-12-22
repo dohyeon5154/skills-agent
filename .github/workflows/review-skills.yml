@@ -1,0 +1,93 @@
+name: 스킬·서브에이전트 검토
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".claude/skills/**"
+      - ".claude/agents/**"
+      - ".github/workflows/review-skills.yml"
+      - ".github/review-prompt.md"
+  workflow_dispatch: # Actions 탭에서 수동 실행 (전체 검토)
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 검토 대상 찾기
+        id: targets
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          to_targets() {
+            sed -nE 's#^(\.claude/skills/[^/]+)/.*#\1/#p; s#^(\.claude/agents/.+\.md)$#\1#p' | sort -u
+          }
+          if git cat-file -e "${BEFORE:-none}^{commit}" 2>/dev/null; then
+            changed=$(git -c core.quotepath=off diff --name-only "$BEFORE" HEAD)
+          else
+            changed=.github/ # 수동 실행, 첫 푸시 등 비교할 커밋이 없는 경우
+          fi
+          # 검토 기준 자체가 바뀌었거나 비교할 수 없으면 전체를 검토한다
+          if grep -q '^\.github/' <<<"$changed"; then
+            git -c core.quotepath=off ls-files .claude | to_targets > "$RUNNER_TEMP/targets.txt"
+          else
+            # 삭제된 스킬·에이전트는 제외한다
+            to_targets <<<"$changed" | while IFS= read -r t; do
+              if [ -e "$t" ]; then echo "$t"; fi
+            done > "$RUNNER_TEMP/targets.txt"
+          fi
+          cat "$RUNNER_TEMP/targets.txt"
+          if [ -s "$RUNNER_TEMP/targets.txt" ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Python 문법 검사
+        run: find .claude -name '*.py' -print0 | xargs -0 -r python3 -m py_compile
+
+      - name: Claude Code 설치
+        if: steps.targets.outputs.found == 'true'
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Claude 검토
+        if: steps.targets.outputs.found == 'true'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          # 등록하지 않은 시크릿은 빈 값으로 들어오므로 제거한다
+          [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || unset CLAUDE_CODE_OAUTH_TOKEN
+          [ -n "$ANTHROPIC_API_KEY" ] || unset ANTHROPIC_API_KEY
+          if [ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}${ANTHROPIC_API_KEY:-}" ]; then
+            echo "::error::저장소 시크릿에 CLAUDE_CODE_OAUTH_TOKEN 또는 ANTHROPIC_API_KEY를 등록하세요."
+            exit 1
+          fi
+
+          result="$RUNNER_TEMP/result.json"
+          cat .github/review-prompt.md "$RUNNER_TEMP/targets.txt" |
+            claude -p \
+              --model sonnet \
+              --tools "Read,Glob,Grep" \
+              --max-turns 60 \
+              --output-format json \
+              --json-schema '{"type":"object","properties":{"report":{"type":"string"},"critical_count":{"type":"integer"}},"required":["report","critical_count"]}' \
+              > "$result" || { cat "$result"; exit 1; }
+
+          if ! jq -e '.structured_output.report' "$result" > /dev/null; then
+            echo "::error::검토 결과를 받지 못했습니다."
+            cat "$result"
+            exit 1
+          fi
+          jq -r '.structured_output.report' "$result" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          critical=$(jq -r '.structured_output.critical_count' "$result")
+          if [ "$critical" -gt 0 ]; then
+            echo "::error::반드시 수정해야 할 문제가 ${critical}건 있습니다. 실행 요약(Summary)을 확인하세요."
+            exit 1
+          fi
