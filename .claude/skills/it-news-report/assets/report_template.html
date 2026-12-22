@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>오늘의 IT 뉴스 브리핑 — {{DATE}}</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    color: #1f2328; font-size: 10.5pt; line-height: 1.6; margin: 0;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  header { border-bottom: 3px solid #1d4ed8; padding-bottom: 10px; margin-bottom: 18px; }
+  header .kicker { color: #1d4ed8; font-weight: 700; font-size: 9.5pt; letter-spacing: .08em; }
+  header h1 { font-size: 22pt; margin: 4px 0 2px; }
+  header .meta { color: #656d76; font-size: 9pt; }
+  h2 { font-size: 14pt; margin: 22px 0 10px; padding-left: 10px; border-left: 5px solid #1d4ed8; }
+  .summary { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px 16px; }
+  .summary ul { margin: 0; padding-left: 18px; }
+  .summary li { margin: 3px 0; }
+  .article { border: 1px solid #d0d7de; border-radius: 8px; padding: 10px 14px; margin: 0 0 10px;
+             break-inside: avoid; page-break-inside: avoid; }
+  .article h3 { font-size: 11.5pt; margin: 0 0 4px; }
+  .article h3 .num { color: #1d4ed8; margin-right: 4px; }
+  .article .tag { display: inline-block; font-size: 8pt; font-weight: 700; color: #1d4ed8;
+                  background: #dbeafe; border-radius: 4px; padding: 0 6px; margin-left: 6px; vertical-align: middle; }
+  .article p { margin: 4px 0; }
+  .article .source { color: #656d76; font-size: 8.5pt; word-break: break-all; }
+  .article .source a { color: #1d4ed8; text-decoration: none; }
+  .insights li { margin: 5px 0; }
+  footer { margin-top: 24px; border-top: 1px solid #d0d7de; padding-top: 8px; color: #8c959f; font-size: 8pt; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">DAILY IT BRIEFING</div>
+  <h1>📰 오늘의 IT 뉴스 브리핑</h1>
+  <div class="meta">{{DATE}} ({{WEEKDAY}}) · 국내 {{KR_COUNT}}건 · 해외 {{GLOBAL_COUNT}}건</div>
+</header>
+
+<h2>🔑 핵심 요약</h2>
+<div class="summary">
+  <ul>
+    <li>{{오늘 가장 중요한 흐름 1}}</li>
+    <!-- 3~5개 -->
+  </ul>
+</div>
+
+<h2>📍 국내</h2>
+<div class="article">
+  <h3><span class="num">1.</span>{{기사 제목}}<span class="tag">{{분야: AI/반도체/플랫폼/보안/...}}</span></h3>
+  <p>{{요약 2~3문장: 무엇이, 누가, 왜 중요한지}}</p>
+  <div class="source">{{매체명}} · {{게시일}} · <a href="{{URL}}">{{URL}}</a></div>
+</div>
+<!-- 기사마다 .article 반복 -->
+
+<h2>🌏 해외</h2>
+<div class="article">
+  <h3><span class="num">1.</span>{{기사 제목 (한국어 번역)}}<span class="tag">{{분야}}</span></h3>
+  <p>{{요약}}</p>
+  <div class="source">{{매체명}} · {{게시일}} · <a href="{{URL}}">{{URL}}</a></div>
+</div>
+
+<h2>📈 트렌드 &amp; 시사점</h2>
+<ul class="insights">
+  <li>{{여러 기사에 걸친 흐름과 그 의미}}</li>
+  <!-- 2~4개 -->
+</ul>
+
+<footer>수집 시각 {{YYYY-MM-DD HH:MM}} · 웹 검색 기반 자동 생성 보고서 · 각 기사의 세부 내용은 원문 링크를 확인하세요.</footer>
+</body>
+</html>
